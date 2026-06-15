@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Schicht Planer Pro</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary: #2c3e50;
+            --accent: #27ae60;
+            --text: #333;
+            --frueh-color: #ffcc00;     
+            --spaet-color: #ff7675;     
+            --so-frueh-color: #74b9ff;  
+            --so-spaet-color: #a29bfe;  
+            --urlaub-color: #ffeaa7;    
+            --frei-color: #55efc4;      
+            --select-color: #0984e3;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 8px;
+        }
+        .container { max-width: 100%; width: 480px; margin: 0 auto; }
+        h1, h2, h3 { text-align: center; color: var(--primary); margin: 5px 0; }
+        .card {
+            background: var(--card-bg);
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 12px;
+        }
+        .flex-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        input, select {
+            padding: 6px; border: 1px solid #ddd; border-radius: 6px; font-size: 15px; text-align: right; background: #fff;
+        }
+        select { text-align-last: right; padding-right: 5px; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .calendar-header button { padding: 8px 18px; background: var(--primary); color: white; border: none; border-radius: 6px; font-size: 18px; cursor: pointer; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+        .weekday-label { font-weight: bold; font-size: 13px; color: #7f8c8d; padding-bottom: 2px; }
+        
+        .calendar-day {
+            background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; min-height: 72px; padding: 4px;
+            display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+            cursor: pointer; font-size: 15px; font-weight: bold; box-sizing: border-box; color: #2d3436;
+        }
+        .calendar-day.empty { background: transparent; border: none; cursor: default; }
+        .calendar-day.sunday { background: #fff5f5; border-color: #feb2b2; }
+        .calendar-day.selected { border: 3px solid var(--select-color) !important; background-color: #e8f4fd; }
+        
+        .day-frueh { background-color: var(--frueh-color) !important; }
+        .day-spaet { background-color: var(--spaet-color) !important; }
+        .day-sofrueh { background-color: var(--so-frueh-color) !important; }
+        .day-sospaet { background-color: var(--so-spaet-color) !important; }
+        .day-urlaub { background-color: var(--urlaub-color) !important; }
+        .day-frei { background-color: var(--frei-color) !important; }
+
+        .day-text { font-size: 11px; font-weight: 900; text-align: center; width: 100%; margin-top: auto; line-height: 1.1; }
+        .day-text span { display: block; font-size: 8px; font-weight: normal; opacity: 0.8; }
+
+        .action-box { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 5px; }
+        .action-box button { padding: 12px 4px; border: none; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; color: #000; }
+        .action-box button span { display: block; font-size: 11px; font-weight: normal; opacity: 0.7; }
+        
+        .badge-frueh { background-color: var(--frueh-color); }
+        .badge-spaet { background-color: var(--spaet-color); }
+        .badge-sofrueh { background-color: var(--so-frueh-color); }
+        .badge-sospaet { background-color: var(--so-spaet-color); }
+        .btn-double { grid-column: span 2; }
+        .btn-urlaub { background-color: var(--urlaub-color); }
+        .btn-frei { background-color: var(--frei-color); }
+        .btn-delete { background: #e74c3c !important; color: white !important; }
+
+        /* Neue, detaillierte Abrechnungsbox */
+        .bill-box { background: #fff; border: 1px solid #dcdde1; border-radius: 8px; padding: 12px; font-size: 14px; }
+        .bill-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #f1f2f6; }
+        .bill-row.sub { padding-left: 15px; color: #7f8c8d; font-size: 13px; }
+        .bill-row.total-gross { font-weight: bold; color: var(--primary); border-bottom: 2px solid #ccc; }
+        .bill-row.minus { color: #c0392b; font-weight: 500; }
+        .bill-row.plus { color: #27ae60; font-weight: 500; }
+        .bill-row.final-net { font-size: 22px; font-weight: bold; color: #fff; background: var(--accent); padding: 10px; border-radius: 6px; margin-top: 10px; border-bottom: none; }
+        
+        .profile-badge { background: #ebf5fb; color: #2c3e50; padding: 8px; border-radius: 6px; font-size: 12px; margin-bottom: 12px; text-align: center; border: 1px solid #3498db; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📅 Schicht-Kalender Pro</h1>
+    <div class="profile-badge" id="profileBadge">Profil wird geladen...</div>
+
+    <div class="card">
+        <div class="flex-row">
+            <label style="font-weight: bold;">Steuerprofil wechseln:</label>
+            <select id="taxProfile" onchange="changeProfile()">
+                <option value="stkl2">Steuerklasse 2 (Alleinerziehend, 2 Kinder)</option>
+                <option value="stkl1">Steuerklasse 1 (Single-Vergleich)</option>
+            </select>
+        </div>
+        <div class="flex-row" style="margin-bottom: 0;">
+            <label style="font-weight: bold;">Stundenlohn (€):</label>
+            <input type="number" id="hourlyWage" value="18.50" step="0.10" oninput="saveConfig()">
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="calendar-header">
+            <button onclick="changeMonth(-1)">◀</button>
+            <h2 id="currentMonthYear">Laden...</h2>
+            <button onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="card" style="background: #f8f9fa;">
+        <h3 style="font-size: 14px; margin-bottom: 6px;">⚡ Für markierte Tage festlegen:</h3>
+        <div class="action-box">
+            <button class="badge-frueh" onclick="assignShift('frueh')">Früh (Gelb)<span>9 - 18 Uhr</span></button>
+            <button class="badge-spaet" onclick="assignShift('spaet')">Spät (Rot)<span>18 - 03 Uhr</span></button>
+            <button class="badge-sofrueh" onclick="assignShift('sofrueh')">So Früh<span>11 - 19 Uhr</span></button>
+            <button class="badge-sospaet" onclick="assignShift('sospaet')">So Spät<span>19 - 03 Uhr</span></button>
+            <button class="btn-double btn-urlaub" onclick="assignShift('urlaub')">🌴 Urlaub (7 Std.)</button>
+            <button class="btn-double btn-frei" onclick="assignShift('frei')">🔋 Frei (0 Std.)</button>
+            <button class="btn-double btn-delete" onclick="assignShift('delete')">❌ Markierung aufheben</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>💰 Detail-Abrechnung</h2>
+        <div class="bill-box">
+            <div class="bill-row"><span>Geleistete Arbeitsstunden:</span><span id="lblHours">0.0 Std.</span></div>
+            <div class="bill-row total-gross"><span>Grund-Bruttolohn:</span><span id="lblGross">0.00 €</span></div>
+            
+            <div class="bill-row minus"><span>Abzüge gesamt:</span><span id="lblDeductions">0.00 €</span></div>
+            <div class="bill-row sub"><span>• Sozialabgaben (~21%):</span><span id="lblSoc">0.00 €</span></div>
+            <div class="bill-row sub"><span>• Lohnsteuer geschätzt:</span><span id="lblTax">0.00 €</span></div>
+            
+            <div class="bill-row plus" style="border-top: 1px solid #eee;"><span>Steuerfreie Zulagen gesamt:</span><span id="lblBonus">0.00 €</span></div>
+            <div class="bill-row sub"><span>• Nachtzulage (25%):</span><span id="lblBonusNacht">0.00 € (<span id="lblHoursNacht">0</span> Std.)</span></div>
+            <div class="bill-row sub"><span>• Sonntagszulage (50%):</span><span id="lblBonusSonntag">0.00 € (<span id="lblHoursSonntag">0</span> Std.)</span></div>
+            
+            <div class="bill-row final-net"><span>Netto geschätzt:</span><span id="lblNet">0.00 €</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let shiftData = {}; let selectedDays = []; let currentDate = new Date();
+    const monthNames = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+    // Standard-Profile laden/definieren
+    const profiles = {
+        stkl2: { text: "👤 StKl. 2 | Alleinerziehend (2 Kinder: 10 & 21 J.) | Niedersachsen (+KiSt) | AOK", taxRate: 0.05, wage: "18.50" },
+        stkl1: { text: "👤 StKl. 1 | Single-Vergleich | Niedersachsen | HKK Krankenkasse", taxRate: 0.11, wage: "13.90" }
+    };
+
+    // Aus LocalStorage laden
+    try {
+        const savedShifts = localStorage.getItem('gh_shift_data');
+        if(savedShifts) shiftData = JSON.parse(savedShifts);
+        
+        const savedProfile = localStorage.getItem('gh_profile');
+        if(savedProfile) document.getElementById('taxProfile').value = savedProfile;
+        
+        const savedWage = localStorage.getItem('gh_wage_' + document.getElementById('taxProfile').value);
+        if(savedWage) document.getElementById('hourlyWage').value = savedWage;
+        else document.getElementById('hourlyWage').value = profiles[document.getElementById('taxProfile').value].wage;
+    } catch(e) { shiftData = {}; }
+
+    function changeProfile() {
+        const prof = document.getElementById('taxProfile').value;
+        localStorage.setItem('gh_profile', prof);
+        const savedWage = localStorage.getItem('gh_wage_' + prof);
+        document.getElementById('hourlyWage').value = savedWage ? savedWage : profiles[prof].wage;
+        render();
+    }
+
+    function saveConfig() {
+        const prof = document.getElementById('taxProfile').value;
+        localStorage.setItem('gh_wage_' + prof, document.getElementById('hourlyWage').value);
+        render();
+    }
+
+    function changeMonth(dir) { currentDate.setMonth(currentDate.getMonth() + dir); selectedDays = []; render(); }
+
+    function assignShift(type) {
+        if(selectedDays.length === 0) return alert("Wähle zuerst Tage im Kalender aus!");
+        selectedDays.forEach(d => {
+            if(type === 'delete') delete shiftData[d];
+            else {
+                let t = type; const dayObj = new Date(d);
+                if(dayObj.getDay() === 0) { if(type==='frueh') t='sofrueh'; if(type==='spaet') t='sospaet'; }
+                shiftData[d] = t;
+            }
+        });
+        selectedDays = []; localStorage.setItem('gh_shift_data', JSON.stringify(shiftData)); render();
+    }
+
+    function render() {
+        const y = currentDate.getFullYear(); const m = currentDate.getMonth();
+        const profKey = document.getElementById('taxProfile').value;
+        const currentProf = profiles[profKey];
+        
+        document.getElementById('profileBadge').innerText = currentProf.text;
+        document.getElementById('currentMonthYear').innerText = monthNames[m] + " " + y;
+        
+        const grid = document.getElementById('calendarGrid'); grid.innerHTML = '';
+        ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(d => {
+            let l = document.createElement('div'); l.className='weekday-label'; l.innerText=d; grid.appendChild(l);
+        });
+
+        let first = new Date(y, m, 1).getDay(); let offset = first === 0 ? 6 : first - 1;
+        for(let i=0; i<offset; i++) { let e=document.createElement('div'); e.className='calendar-day empty'; grid.appendChild(e); }
+
+        let days = new Date(y, m + 1, 0).getDate();
+        let hrs = 0, nHrs = 0, soHrs = 0;
+        const wage = parseFloat(document.getElementById('hourlyWage').value) || 18.50;
+
+        for(let d=1; d<=days; d++) {
+            const dStr = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const active = shiftData[dStr] || null;
+            const isSel = selectedDays.includes(dStr);
+            const isSun = new Date(y, m, d).getDay() === 0;
+
+            let cDiv = document.createElement('div');
+            cDiv.className = `calendar-day ${isSun?'sunday':''} ${isSel?'selected':''} ${active?'day-'+active:''}`;
+            cDiv.innerHTML = `<span>${d}</span>`;
+            cDiv.onclick = () => {
+                let idx = selectedDays.indexOf(dStr);
+                if(idx > -1) selectedDays.splice(idx,1); else selectedDays.push(dStr);
+                render();
+            };
+
+            if(active) {
+                let h=0, n="", t="";
+                if(active==='frueh'){ h=8.5; n="Früh"; t="9-18"; }
+                else if(active==='spaet'){ h=8.5; nHrs+=7; n="Spät"; t="18-03"; }
+                else if(active==='sofrueh'){ h=8.0; soHrs+=8; n="SoFrüh"; t="11-19"; }
+                else if(active==='sospaet'){ h=8.0; soHrs+=5; nHrs+=3; n="SoSpät"; t="19-03"; }
+                else if(active==='urlaub'){ h=7.0; n="Urlaub"; t="7 Std"; }
+                else if(active==='frei'){ h=0; n="Frei"; t="0 Std"; }
+                hrs += h;
+                
+                let tDiv = document.createElement('div'); tDiv.className='day-text';
+                tDiv.innerHTML = `${n}<span>${t}</span>`;
+                cDiv.appendChild(tDiv);
+            }
+            grid.appendChild(cDiv);
+        }
+
+        // Berechnungen
+        let gross = hrs * wage; 
+        let soc = gross * 0.21; 
+        let tax = gross * currentProf.taxRate;
+        let totalDeductions = soc + tax;
+        
+        let b25 = nHrs * (wage * 0.25); 
+        let b50 = soHrs * (wage * 0.50); 
+        let totalBonus = b25 + b50;
+        let net = (gross - totalDeductions) + totalBonus;
+
+        // UI befüllen
+        document.getElementById('lblHours').innerText = hrs.toFixed(1) + " Std.";
+        document.getElementById('lblGross').innerText = gross.toFixed(2) + " €";
+        document.getElementById('lblDeductions').innerText = "- " + totalDeductions.toFixed(2) + " €";
+        document.getElementById('lblSoc').innerText = soc.toFixed(2) + " €";
+        document.getElementById('lblTax').innerText = tax.toFixed(2) + " €";
+        
+        document.getElementById('lblBonus').innerText = "+ " + totalBonus.toFixed(2) + " €";
+        document.getElementById('lblHoursNacht').innerText = nHrs;
+        document.getElementById('lblBonusNacht').innerText = b25.toFixed(2) + " €";
+        document.getElementById('lblHoursSonntag').innerText = soHrs;
+        document.getElementById('lblBonusSonntag').innerText = b50.toFixed(2) + " €";
+        
+        document.getElementById('lblNet').innerText = net.toFixed(2) + " €";
+    }
+
+    render();
+</script>
+</body>
+</html>
